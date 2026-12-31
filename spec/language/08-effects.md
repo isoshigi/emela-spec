@@ -22,7 +22,7 @@ effect Clock {
 
 - An operation states the types of its parameters and its return value.
 - If an operation can fail, its declaration has `fails`. Without it, the operation does not fail. A handler cannot fail beyond the declared range. As a result, replacing the handler does not change the caller's E.
-- An effect can have type parameters (`effect State[S]`). Type parameters are limited to ordinary types. Type arguments cannot be omitted, as in `use State[Int]`. Omitting the type arguments is a compile error (E4008), except in the `uses E` of a type or an enum declaration (`[type.rules]`), and a wrong number of them is a compile error (E3101). A type parameter written only in the fails or uses of a function type would be a set, so it is a compile error (E4009). This holds for a function type in the parameters or the return value of an operation, in the parameters of a handler member, and in the type arguments of the effects after the colon of a handler member. The own `fails S` of an operation or a handler member is accepted as a single error type (7.2), as for fn. In a function type inside a type argument of an effect, omitted fails and uses are empty (as inside declarations in 9.2). However, built-in effects (effects marked `@intrinsic` in the bundled sources; Tasks and Spawn, 11.2, 11.3, and Generator, `[api.std.generator]`) can have set type parameters and type parameters on the operations themselves (`fn start[A](...)`). Writing type parameters on an operation of a user effect is a compile error (E1213; the diagnostic points at the first type parameter). Users cannot write handlers for built-in effects, so no check is needed for handlers that implement polymorphic operations. The type argument of `use State[S]` can be a type parameter of the enclosing fn. Whether an effect is Immediate is determined by the effect's definition and does not depend on its type arguments.
+- An effect can have type parameters (`effect State[S]`). Type parameters are limited to ordinary types. Type arguments cannot be omitted, as in `use State[Int]`. Omitting the type arguments is a compile error (E4008), except in the `uses E` of a type or an enum declaration (`[type.rules]`), and a wrong number of them is a compile error (E3101). A type parameter written only in the fails or uses of a function type would be a set, so it is a compile error (E4009). This holds for a function type in the parameters or the return value of an operation, in the parameters of a handler member, and in the type arguments of the effects after the colon of a handler member. The own `fails S` of an operation or a handler member is accepted as a single error type (7.2), as for fn. In a function type inside a type argument of an effect, omitted fails and uses are empty (as inside declarations in 9.2). However, built-in effects (effects marked `@intrinsic` in the bundled sources; Tasks and Spawn, 11.2, 11.3, Generator, `[api.std.generator]`, and, under experimental `states-and-handler-expr`, States, `[effect.state]`) can have set type parameters and type parameters on the operations themselves (`fn start[A](...)`). Writing type parameters on an operation of a user effect is a compile error (E1213; the diagnostic points at the first type parameter). Users cannot write handlers for built-in effects, so no check is needed for handlers that implement polymorphic operations. The type argument of `use State[S]` can be a type parameter of the enclosing fn. Whether an effect is Immediate is determined by the effect's definition and does not depend on its type arguments.
 - An effect with type parameters is used only through capabilities and labels. Its capability is made by a named item (`with x = State(0)`, `[effect.with]`) and passed as a value of a capability type (`c: use State[Int]`, `[effect.use]`), for example to the init of a handler, which keeps it in a field (`[effect.handler]`). A label of it fixes its type arguments and is used by name (`effect Hits of State[Int]`, `[effect.label]`). The name of an effect with type parameters is not an element of any R: writing it in a uses clause, in the R of a function type or in an effect set written as a type argument (`Handler[{}, { State[Int] }]`, `[type.fn]`), declaring an effect alias of it (`st <- State[Int]`), binding it with a named item (`with s = State[Int]`, `with tasks = Tasks`, `[effect.with]`), opening a handler member through its name (`E.M(arguments)` as an item of a with or a layer, on the right of `by`, or as an expression in an init), writing it on the right of `by` (`Users by Repo[Int, String]`, `[effect.label]`), and a result type of a function in which a capability set would be its name (`fn f() -> Task[Int]`, `fn g() -> Option[use State[Int]]`, `[type.rules]`) are compile errors (E4306), and an item without a name that would provide it by name — a handler, an item that opens a handler member, an item `X by S` whose X is such an effect (`State[Int] by c`, `[effect.label]`), or an item of a layer — is a compile error (E4109). Where the name itself stands in these places, leaving out its type arguments (`uses { State }`, `with s = State`, `Users by Repo`, `State by c`) is E4306 (or E4109 as the X of `X by S`), not E4008, since writing them would not make it valid; in a capability type (`use State`), also one in a result type, it is E4008. This holds for the effects of std with type parameters (State, and the built-in effects Tasks, Spawn, Queue, Generator and Yield) as for the effects that users declare.
 - This is because a call through the name of an effect reaches the innermost handler that provides that name (`[effect.use]`), which the type arguments of the call do not choose, while a capability refers to its own handler and a label has no type parameters. So an R holds the names only of effects without type parameters and of labels, and two names in an R are the same effect when they name the same declaration. The type arguments of an effect appear only in the type of a capability, in the underlying effect of a label, in the effects that a handler or a handler member is declared to implement, and in the `uses E` of a type or an enum declaration (`type Cursor[K](key: K) uses Repo[K]`), which is not a uses clause: it names the effect whose capability the values contain, and puts no name in an R (`[type.rules]`). A capability, a label or a handler of an effect is of it with its type arguments: a capability of `State[String]`, or a label of it, is not one of `State[Int]`.
 - A handler that implements an effect with type parameters writes its type arguments (`handler Fixed: State[Int]`). They MAY mention the type parameters of the handler (`handler Memory[S](value: S): State[S]`, `[effect.handler]`).
@@ -237,7 +237,7 @@ handler SystemClock: Clock {
 - The set of a field of a capability type or a capability-bound type (9.4) is decided when an item of a with runs the init.
 - A parameter of type `use E` of an operation is decided at each call and is an unknown set in the implementation; it cannot be stored in a field or in State.
 - In an init, the fields given to `Self(...)` MUST NOT record a capability made by a with inside the init, an identity that such a with makes (`x = E`, `[effect.with]`), or the name of an effect that a with inside the init provides by name (E4405). The capabilities received as arguments of init, and the handlers opened by the init outside such a with, can be stored.
-- The result type of an operation MUST NOT contain a capability type, or a capability-bound type of another effect (E4406). The result type of an operation of E can contain a capability-bound type of E itself (`start` of Tasks returns `Task[A]`); the value records the capability the operation is called on, or the name E when it is called through the name of E, an effect without type parameters (9.4).
+- The result type of an operation MUST NOT contain a capability type, or a capability-bound type of another effect (E4406). The result type of an operation of E can contain a capability-bound type of E itself (`start` of Tasks returns `Task[A]`); the value records the capability the operation is called on, or the name E when it is called through the name of E, an effect without type parameters (9.4). Experimental (`states-and-handler-expr`). As a built-in exception, `make` of `States` returns `use State[S]`, whose capability set records the receiver `States` (`[effect.state]`, `[type.rules]`).
 - `self` in an operation body and in release is the capability of the handler, with the added power of reading the fields. It can be passed to a parameter of type `use E`. A closure that captures `self` has the capability in its R.
 - A handler of an effect with handler members implements each of them with an inner handler of the same name (`handler Open(handle: Handle, path: String): ReadFile { ... }`). The parentheses after the name declare its fields, and its init MUST take the parameters of the handler member, with the same names and types. A missing handler member is E4001, as for an operation. If the handler member is not a `suspend handler`, the init and the release of the inner handler are checked as the body of an fn operation (E4303, 8.1).
 - The requirements of an inner handler (requires(H), 9.4) are requirements of the outer handler, and are provided where the outer handler is provided.
@@ -350,6 +350,28 @@ dyn handler LoggedFiles() -> Files {
 - A member implementation captures what the top-level `dyn handler` bound in its setup. A named item in the setup of the member itself (`with log = Logger { ... }`) uses the effect by name, so it is E4301. A static `handler` has no setup, so a handler whose `dyn handler` member needs an effect is written as a `dyn handler`, with empty parentheses when it has no parameters (`LoggedFiles` in the example).
 - **Errors `E`.** For a `dyn handler` member declaration in an `effect`, or a bodyless `@intrinsic` top-level `dyn handler`, omitting `fails` declares empty `E`. For a top-level `dyn handler` with a body, `fails` is optional: omitting it infers the `E` of the setup (reporting W3003 on a `pub dyn handler` when inferred `E` is non-empty, `[module.pub-signature]`); writing `fails Err` (including `fails {}`) requires the `E` of the setup to be contained in `Err` (E3201) and makes `Err` the `E` of opening the `dyn handler`. The `E` of the setup of a member implementation MUST be contained in the `fails` of the member's declaration (E3201).
 - **Tasks.** When a `Tasks` `with` inside a `dyn handler` encloses a `provide`, the body of the group is the body of the outer `with` that opened the `dyn handler`, and the rules of `[task.group]` apply to it as they are. A task failure unwinds that outer body from its next suspension point, and neither an `escape` nor an `Exit.attempt` in it receives the failure. The item ends with the failure, also when the outer body ends with a value. An operation that calls `start` after a task has failed raises the defect of a closed group at the call of the operation. The `release` inside the `provide` runs before the release of the group, and a `join` in it on a task that failed or was interrupted ends that `release` (`[task.cause]`). A handler opened by a `with` that encloses the `with` of the group is released after all the tasks have unwound, so what the tasks use is opened there.
+
+### 8.4.2 Value-level handler expressions `[effect.handler-expr]`
+
+Experimental (`states-and-handler-expr`). A value-level handler expression constructs a capability value of type `use E1 + ... + En` directly in expression position, capturing values and capabilities from its enclosing scope without a top-level declaration or a `release` block.
+
+```emel
+fn counter_handler(cell: use State[Int]) -> use Counter {
+  handler: Counter {
+    fn inc() { cell.update(|n| n + 1) }
+    fn read() { cell.get() }
+  }
+}
+```
+
+- A value-level handler expression is written `handler: Effect1 + ... + EffectN { items }`. Each effect MUST be written with its type arguments (E4008). Type parameters of the enclosing function MAY appear in those type arguments (`handler: State[S] { ... }`).
+- Only effects that a handler can implement MAY be listed: a host effect, a host kind, `External`, a built-in effect, or a label is a compile error (E4003). Listing the same effect twice, or two effects with an operation or handler member of the same name, is a compile error (E4012).
+- The body MUST implement every operation of the listed effects exactly once (E4001, E4002, E2102), with parameter patterns and optional type annotations following `[effect.handler]` (E3101, E3001, E4017). Operations MAY use `fn name by e` delegation (`[effect.handler]`).
+- A value-level handler expression has no fields, no `init`, no `release`, and no handler member implementations (E1101). An effect that declares a handler member cannot be implemented by a value-level handler expression (E4001). Handlers that need lifecycle cleanup or handler members are written as a `dyn handler` and opened with `with` (`[effect.dyn-handler]`).
+- Evaluating a value-level handler expression does not run any operation body, so its own `E` and `R` are empty (`[type.rules]`). Each operation body is checked against the operation's declared parameter types, return type, `fails` set (E3201), and non-suspending rule for `fn` operations (E4303, `[effect.decl]`).
+- Operation bodies lexically capture local bindings and capabilities from the enclosing scope. Every capability and effect used in the operation bodies (other than effects provided by a `with` inside an operation body, the capability parameters of the operation, and `self`), together with every capability in the types of captured local values, enters the capability set of the expression's type `use E1 + ... + En` (`[type.rules]`). Calling an operation on the resulting value adds that capability set to the caller's `R`, and a capability captured from an enclosing `with` (whether bound by name or provided by name) cannot leave that `with` through the handler value (E4405, `[effect.escape]`).
+- Inside the operation bodies, `self` refers to the handler value itself (`use E1 + ... + En`).
+- Unlike a top-level `handler` or `dyn handler`, a value-level handler expression does not remove the module's `External` (`[effect.external]`).
 
 ## 8.5 layer `[effect.layer]`
 
@@ -484,6 +506,43 @@ fn greets() {
   }
 }
 ```
+
+Experimental (`states-and-handler-expr`). When the number of states is known only at run time, states are opened through the built-in effect and handler `States` of `Std.State`:
+
+```emel
+@intrinsic
+pub effect States {
+  fn make[S](initial: S) -> use State[S]
+}
+
+@intrinsic
+pub dyn handler States() -> States
+```
+
+```emel
+import Std.State.{State, States}
+
+type Row(name: String, count: use State[Int])
+
+fn new_row(name: String) -> Row uses { States } {
+  st <- States
+  Row(name:, count: st.make(0))
+}
+
+fn total(names: List[String]) -> Int uses {} {
+  with States() {
+    rows = List.map(names, new_row)
+    List.each(rows, |row| row.count.update(|n| n + 1))
+    List.fold(rows, 0, |acc, row| acc + row.count.get())
+  }
+}
+```
+
+- `States` is a built-in effect without type parameters, provided only by the built-in handler `States()` (E4003 for user handlers). It can be opened as an unnamed item (`with States() { ... }`), as a named item (`with s = States() { ... }`), or in a `layer`.
+- `States` has no `suspend` operation and its release does not wait, so `States` is `Immediate` (`[type.effect-bound]`).
+- Each call to `make(initial)` allocates a fresh `State[S]` initialized to `initial`. Its type argument `S` is determined at the call from `initial` and its use. The returned capability has the same capability set as the receiver `States` capability (or the named `States` provider of the enclosing `with` when called through an effect alias), so it cannot leave the `with` that opened `States` (E4405, `[effect.escape]`).
+- States allocated from the same `with States()` share that scope's lifetime and MAY hold references to one another (including reference cycles, directly or through closures and handler values). A state allocated in an inner `with` still cannot be stored into a state allocated in an outer `with` (E4405), so any reference cycle among states stays within a single `with States()` scope.
+- When `with States()` ends (normally, by an error, by a defect, or by interruption), its release severs any remaining states that can participate in cycles so that cyclic references within that scope do not outlive the `with` (`[dyn.memory]`). States that are not part of a cycle may be reclaimed before the `with` ends.
 
 ## 8.9 Labels `[effect.label]`
 

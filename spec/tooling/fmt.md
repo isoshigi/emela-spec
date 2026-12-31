@@ -34,6 +34,7 @@ This section defines the shape of the source the formatter outputs. The formatte
 - The items of a scoped with are formatted by the rule for the items of a with (`[fmt.wrap]`), with the end of the statement in place of the `{`.
 - The `->` of match and escape arms is aligned only among the arms of the same sequence that fit on one line. If alignment makes some arm exceed the width, the arm with the longest head (pattern and guard) is excluded from alignment and alignment is redone. Arms that contain comments are not aligned.
 - `provide { ... }` is formatted as a block of items, like a handler body (`[fmt.decl]`): one space between `provide` and `{`, items one per line (with up to one blank line kept), and `release { ... }` formatted as a block by the first item of this section.
+- Experimental (`states-and-handler-expr`). A value-level handler expression (`[effect.handler-expr]`) is formatted with no space before `:` (`handler: E1 + E2 { ... }`), one space after `:`, one space around `+`, one space before `{`, and its items formatted as a handler body (`[fmt.decl]`).
 
 ## Wrapping `[fmt.wrap]`
 
