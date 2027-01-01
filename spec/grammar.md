@@ -191,6 +191,7 @@ primary    = literal | lower_name | upper_name | type_ref | "self" | "Self"
            | "[" [ expr { "," expr } [ "," ".." expr ] ] "]"
            | block | if_expr | with_expr | loop_expr
            | provide_expr                                             (* [effect.dyn-handler] *)
+           | handler_expr                                             (* experimental states-and-handler-expr; [effect.handler-expr] *)
 
 provide_expr = "provide" "{" { provide_item NL } "}"
 provide_item = "fn" lower_name "(" [ pat_param { "," pat_param } ] ")" block
@@ -198,6 +199,10 @@ provide_item = "fn" lower_name "(" [ pat_param { "," pat_param } ] ")" block
              | "handler" type_name "{" { handler_item NL } "}"
              | "dyn" "handler" type_name "(" [ pat_param { "," pat_param } ] ")" block
              | "release" block
+
+handler_expr = "handler" ":" effect_ref { "+" effect_ref } "{" { handler_expr_item NL } "}"
+handler_expr_item = "fn" lower_name "(" [ pat_param { "," pat_param } ] ")" block
+                  | "fn" lower_name "by" expr
 
 args       = arg { "," arg } [ "," ".." expr ]
            | ".." expr
@@ -239,6 +244,7 @@ lambda_param = pattern [ ":" type ]
 - `Self` as an expression is the value of a handler, and can be written only inside the init of a handler, called with its fields or alone (8.4).
 - A trailing `..expr` in an argument list is a record update of a constructor (5.3). Writing it in a function call is a compile error (E2111). Writing an argument after `..` is a compile error (E1104).
 - A `..expr` in a list literal can appear only once, at the end. `[x, y, ..rest]` is the list `rest` with `x` and `y` added in front. What follows `..` is not limited to a name and can be any expression (`[x, ..List.tail(xs)]`). `[..rest]` with no elements, and `..` in the middle or more than once (`[..a, ..b]`), cannot be written.
+- Experimental (`states-and-handler-expr`). In expression position, `handler` immediately followed by `:` starts a `handler_expr` (`[effect.handler-expr]`). Inside a `handler_expr`, `init`, `release`, fields, and handler member implementations are syntax errors (E1101).
 
 ## 17.6 Patterns `[grammar.pattern]`
 

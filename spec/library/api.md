@@ -576,6 +576,8 @@ The mutable state of `[effect.state]`. The handler State is built in.
 |---|---|---|---|
 | `State` (effect) | `effect State[S] { fn get() -> S; fn set(value: S) -> (); fn update(f: fn(S) -> S) -> () }` | Emela | Reads and writes a state of type `S` |
 | `State` (handler) | `@intrinsic dyn handler State[S](initial: S) -> State[S]` | intrinsic | Opens a state whose initial value is `initial`. Its release does nothing |
+| `States` (effect) | `@intrinsic effect States { fn make[S](initial: S) -> use State[S] }` | intrinsic | Experimental (`states-and-handler-expr`). Opens states whose lifetimes are bounded by the `with` that provides `States` (`[effect.state]`) |
+| `States` (handler) | `@intrinsic dyn handler States() -> States` | intrinsic | Experimental (`states-and-handler-expr`). Provides `States`, severing remaining cyclic states when the `with` ends (`[effect.state]`, `[dyn.memory]`) |
 
 ```emel
 import Std.State.{State}
